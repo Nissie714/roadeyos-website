@@ -23,7 +23,7 @@ const garments: Array<{ id: GarmentId; name: string; description: string }> = [
 ];
 
 const sizes = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
-const logoColours = ["Pink", "White", "Black"];
+const logoColours = ["Black", "White", "Pink", "Hyalographic", "Camouflage"];
 const maxItems = 20;
 
 type SavedOrder = {

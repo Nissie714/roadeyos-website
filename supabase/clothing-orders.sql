@@ -39,7 +39,7 @@ begin
       and coalesce(v_item->>'garment_colour_hex', '') ~ '^#[0-9A-F]{6}$'
     ) then raise exception 'Invalid garment colour.'; end if;
     if jsonb_typeof(v_item->'rear_logo') <> 'boolean' then raise exception 'Choose whether you want a rear logo.'; end if;
-    if (v_item->>'rear_logo')::boolean and v_item->>'logo_colour' not in ('Pink', 'White', 'Black') then raise exception 'Invalid logo colour.'; end if;
+    if (v_item->>'rear_logo')::boolean and v_item->>'logo_colour' not in ('Black', 'White', 'Pink', 'Hyalographic', 'Camouflage') then raise exception 'Invalid logo colour.'; end if;
   end loop;
 
   insert into public.clothing_orders (user_id, items) values (auth.uid(), p_items) returning id into v_id;
