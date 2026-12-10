@@ -23,7 +23,7 @@ const garments: Array<{ id: GarmentId; name: string; description: string }> = [
 ];
 
 const sizes = ["XS", "S", "M", "L", "XL", "2XL", "3XL"];
-const logoColours = ["Black", "White", "Pink", "Hyalographic", "Camouflage"];
+const logoColours = ["Black", "White", "Hyalographic", "Camouflage"];
 const maxItems = 20;
 
 type SavedOrder = {
@@ -46,7 +46,7 @@ const initialChoice: GarmentChoice = {
   size: "M",
   colour: "Black",
   rearLogo: "Yes",
-  logoColour: "Pink",
+  logoColour: "Black",
   hoodieStyle: "Overhead",
 };
 
