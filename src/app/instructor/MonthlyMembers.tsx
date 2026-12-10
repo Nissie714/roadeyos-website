@@ -24,12 +24,21 @@ function daysOverdue(dateKey: string) {
   return Math.max(0, Math.round((today - due) / 86_400_000));
 }
 
+function formatDate(dateKey: string) {
+  return new Date(`${dateKey}T12:00:00`).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+}
+
 export default function MonthlyMembers() {
   const [members, setMembers] = useState<RegisteredMember[]>([]);
   const [selectedMember, setSelectedMember] = useState("");
   const [startDate, setStartDate] = useState("");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [renewingMember, setRenewingMember] = useState("");
   const [status, setStatus] = useState("");
 
   const loadMembers = useCallback(async () => {
@@ -73,6 +82,37 @@ export default function MonthlyMembers() {
     setSaving(false);
   }
 
+  async function renewMembership(member: RegisteredMember) {
+    const today = localDateKey(new Date());
+    const renewalStart = member.renewal_due_on && member.renewal_due_on > today
+      ? member.renewal_due_on
+      : today;
+
+    if (!window.confirm(`Renew ${member.member_name}'s monthly membership from ${formatDate(renewalStart)}?`)) return;
+
+    setRenewingMember(member.user_id);
+    setStatus("");
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.rpc("set_monthly_membership", {
+        p_user_id: member.user_id,
+        p_started_on: renewalStart,
+      });
+
+      if (error) {
+        setStatus(error.message);
+        return;
+      }
+
+      await loadMembers();
+      setStatus(`${member.member_name}'s membership renewed. Next renewal is due ${formatDate(String(data))}.`);
+    } catch {
+      setStatus("Could not renew this membership. Please try again.");
+    } finally {
+      setRenewingMember("");
+    }
+  }
+
   const monthlyMembers = members.filter((member) => member.renewal_due_on);
 
   return (
@@ -113,6 +153,7 @@ export default function MonthlyMembers() {
 
       <div className="mt-8 border-t border-white/10 pt-6">
         <h3 className="text-lg font-black uppercase">Current monthly members</h3>
+        <p className="mt-1 text-sm text-white/50">Quick renew keeps remaining days when paid early. Overdue memberships restart from today.</p>
         {monthlyMembers.length ? (
           <div className="mt-4 grid gap-3">
             {monthlyMembers.map((member) => {
@@ -126,9 +167,18 @@ export default function MonthlyMembers() {
                 </div>
                 <div className="text-left sm:text-right">
                   <p className="text-xs font-black uppercase tracking-wider text-pink">Renewal due</p>
-                  <p className="mt-1 text-sm font-bold">
-                    {new Date(`${member.renewal_due_on}T12:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
-                  </p>
+                  <div className="mt-1 flex flex-wrap items-center gap-3 sm:justify-end">
+                    <p className="text-sm font-bold">{formatDate(member.renewal_due_on!)}</p>
+                    <button
+                      type="button"
+                      onClick={() => void renewMembership(member)}
+                      disabled={saving || Boolean(renewingMember)}
+                      aria-label={`Renew ${member.member_name}'s monthly membership`}
+                      className="rounded-full border border-pink px-4 py-1.5 text-xs font-black text-pink transition hover:bg-pink hover:text-white disabled:opacity-50"
+                    >
+                      {renewingMember === member.user_id ? "Renewing…" : "Quick renew"}
+                    </button>
+                  </div>
                   {overdue && (
                     <p className="mt-2 text-xs font-bold text-white/55">
                       {member.last_due_notification_on
